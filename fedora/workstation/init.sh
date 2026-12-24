@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Error: run this script as root." >&2
+  exit 1
+fi
+
+PKGS=(
+  openssh
+  git
+  make
+  firefox
+  xclip
+  xorg-server
+  xorg-xinit
+)
+
+echo "Installing required packages..."
+sudo dnf install -y "${PKGS[@]}"
+
+install -d -m 700 -o "$USER" -g "$USER" "$HOME/.ssh"
+
+if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
+  su - "$USER" -c "ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 -C '$USER@$(hostname)'"
+fi
+
+cat >"$HOME/.xinitrc" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+xclip -selection clipboard < "$HOME/.ssh/id_ed25519.pub" || true
+firefox https://github.com/settings/keys &
+wait $!
+touch /tmp/.user_init_done
+
+if [[ -f "$HOME/.ssh/id_ed25519" && -f /tmp/.user_init_done ]]; then
+  mkdir -p "$HOME/repos"
+  if [[ ! -d "$HOME/repos/arch" ]]; then
+    export GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=accept-new'
+    git clone git@github.com:talkerbox/sys_init.git "$HOME/repos/sys_init"
+    git clone git@github.com:talkerbox/sys_arch.git "$HOME/repos/sys_config"
+  fi
+fi
+EOF
+
+chmod 700 "$HOME/.xinitrc"
+
+cat <<EOF
+
+Prepared successfully.
+
+Next steps:
+3. Run:
+   startx
+
+What will happen:
+- your public SSH key will be copied to clipboard
+- Firefox will open GitHub SSH key settings (login to account and paste public ssh key).
+- after Firefox closes, /tmp/.user_init_done will be created
+- then the script will try to clone:
+  git@github.com:talkerbox/sys_init.git
+  git@github.com:talkerbox/sys_config.git
+  into ~/repos/
+
+EOF
