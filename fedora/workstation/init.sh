@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $EUID -ne 0 ]]; then
-  echo "Error: run this script as root." >&2
+if [[ $EUID -eq 0 ]]; then
+  echo "Error: run this script as NOT root." >&2
   exit 1
 fi
 
 PKGS=(
-  openssh
   git
   make
   firefox
