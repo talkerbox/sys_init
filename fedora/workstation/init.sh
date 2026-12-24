@@ -11,8 +11,9 @@ PKGS=(
   make
   firefox
   xclip
-  xorg-server
-  xorg-xinit
+  xorg-x11-server-Xorg
+  xorg-x11-server-common
+  xorg-x11-xinit
 )
 
 echo "Installing required packages..."
