@@ -6,6 +6,10 @@ if [[ $EUID -eq 0 ]]; then
   exit 1
 fi
 
+echo "Disable kmscon to easy run Xorg"
+sudo ln -sf /usr/lib/systemd/system/getty@.service /etc/systemd/system/autovt@.service
+sudo systemctl daemon-reload
+
 PKGS=(
   git
   make
@@ -17,14 +21,15 @@ PKGS=(
 )
 
 echo "Installing required packages..."
-sudo dnf install -y "${PKGS[@]}"
+sudo dnf --setopt=install_weak_deps=False install -y "${PKGS[@]}"
 
+echo "Praparing ssh key..."
 install -d -m 700 -o "$USER" -g "$USER" "$HOME/.ssh"
-
 if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
   su - "$USER" -c "ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 -C '$USER@$(hostname)'"
 fi
 
+echo "Praparing .xinitrc ..."
 cat >"$HOME/.xinitrc" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -51,6 +56,7 @@ cat <<EOF
 Prepared successfully.
 
 Next steps:
+1. Login under real tty console (not virtual).
 3. Run:
    startx
 
